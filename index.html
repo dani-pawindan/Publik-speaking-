@@ -1,0 +1,1488 @@
+```html
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OratoID — Studio Latihan Public Speaking Interaktif</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#172033',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(71, 85, 105, 0.6);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(245, 158, 11, 0.8);
+        }
+
+        /* Breathing Animation */
+        @keyframes breatheCircle {
+            0%, 100% { transform: scale(1); }
+            33% { transform: scale(1.45); } /* Inhale */
+            66% { transform: scale(1.45); } /* Hold */
+        }
+
+        /* Pulse Recording */
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .recording-pulse {
+            animation: pulseRing 1.8s infinite;
+        }
+
+        /* Teleprompter Mirror & Smooth Scroll */
+        .teleprompter-container {
+            scroll-behavior: auto;
+        }
+        .mirror-text {
+            transform: scaleX(-1);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+    <!-- Toast / Notification Banner -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header / Navbar -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950">
+                        <i data-lucide="mic" class="w-5 h-5 stroke-[2.5]"></i>
+                    </div>
+                    <div>
+                        <span class="font-display font-extrabold text-xl tracking-tight text-white">Orato<span class="text-amber-400">ID</span></span>
+                        <p class="text-[11px] text-slate-400 hidden sm:block">Studio Latihan Public Speaking & Pelatih AI</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex items-center gap-1 sm:gap-2 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800/80">
+                    <button onclick="switchTab('studio')" id="nav-studio" class="nav-btn active flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-slate-950 shadow-sm">
+                        <i data-lucide="radio" class="w-4 h-4"></i>
+                        <span>Studio Latihan</span>
+                    </button>
+                    <button onclick="switchTab('warmup')" id="nav-warmup" class="nav-btn flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all">
+                        <i data-lucide="wind" class="w-4 h-4"></i>
+                        <span>Pemanasan</span>
+                    </button>
+                    <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        <span>Riwayat</span>
+                        <span id="history-badge" class="hidden bg-emerald-500/20 text-emerald-400 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: STUDIO LATIHAN & ANALISIS                          -->
+        <!-- ========================================================= -->
+        <section id="tab-studio" class="space-y-6">
+            
+            <!-- Top Section: Impromptu Topic Generator -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex items-start gap-3">
+                        <div class="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 mt-0.5">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-display font-bold text-base sm:text-lg text-white">Generator Topik Spontan (Impromptu)</h2>
+                            <p class="text-xs text-slate-400">Pilih kategori untuk mendapatkan tantangan bicara secara acak.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="topic-category" class="bg-slate-950 border border-slate-700 text-slate-200 text-xs sm:text-sm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-amber-500">
+                            <option value="umum">🌟 Umum & Kehidupan</option>
+                            <option value="bisnis">💼 Bisnis & Profesional</option>
+                            <option value="teknologi">🚀 Teknologi & Masa Depan</option>
+                            <option value="kreatif">🎭 Lucu & Kreatif</option>
+                            <option value="debat">⚖️ Debat & Opini Kritis</option>
+                        </select>
+                        <button onclick="generateTopic()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-all active:scale-95">
+                            <i data-lucide="shuffle" class="w-4 h-4"></i>
+                            <span>Acak Topik</span>
+                        </button>
+                        <button onclick="useTopicInNotes()" id="btn-use-topic" class="hidden items-center gap-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 font-medium text-xs px-3 py-2.5 rounded-xl transition-all">
+                            <i data-lucide="arrow-down-to-line" class="w-3.5 h-3.5"></i>
+                            <span>Salin ke Catatan</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Generated Topic Display Box -->
+                <div id="topic-display" class="mt-4 bg-slate-950/80 border border-slate-800/90 rounded-xl p-4 flex items-center justify-between gap-4">
+                    <p id="topic-text" class="text-sm sm:text-base font-medium text-slate-200 italic">
+                        "Klik 'Acak Topik' untuk mendapatkan ide latihan berbicara spontan Anda hari ini!"
+                    </p>
+                    <span id="topic-tag" class="hidden shrink-0 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">Umum</span>
+                </div>
+            </div>
+
+            <!-- Middle Grid: Teleprompter/Notes (Left) & Recording/Timer Studio (Right) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Left Column (7 cols): Editor Naskah & Teleprompter -->
+                <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden shadow-xl">
+                    <!-- Toolbar -->
+                    <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-900/50">
+                        <div class="flex items-center gap-2">
+                            <button onclick="setEditorMode('edit')" id="btn-mode-edit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition-all flex items-center gap-1.5">
+                                <i data-lucide="file-edit" class="w-3.5 h-3.5"></i>
+                                <span>Editor Naskah</span>
+                            </button>
+                            <button onclick="setEditorMode('teleprompter')" id="btn-mode-prompter" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition-all flex items-center gap-1.5">
+                                <i data-lucide="monitor-play" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                <span>Mode Teleprompter</span>
+                            </button>
+                        </div>
+
+                        <!-- Teleprompter Controls (Visible in Teleprompter mode) -->
+                        <div id="prompter-controls" class="hidden flex-wrap items-center gap-3 text-xs">
+                            <button onclick="togglePrompterScroll()" id="btn-prompter-play" class="flex items-center gap-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-3 py-1.5 rounded-lg transition-all">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                <span>Mulai Scroll</span>
+                            </button>
+                            <div class="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+                                <span class="text-slate-400">Kecepatan:</span>
+                                <input type="range" id="prompter-speed" min="1" max="10" value="3" class="w-16 accent-amber-400 cursor-pointer">
+                            </div>
+                            <div class="flex items-center gap-1 bg-slate-950 px-2 py-1 rounded-lg border border-slate-800">
+                                <button onclick="changePrompterFont(-2)" class="px-1.5 hover:text-amber-400 font-bold">A-</button>
+                                <span id="prompter-font-label" class="text-slate-400 text-[11px]">24px</span>
+                                <button onclick="changePrompterFont(2)" class="px-1.5 hover:text-amber-400 font-bold">A+</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Editor View -->
+                    <div id="view-editor" class="flex-1 flex flex-col p-4">
+                        <textarea id="script-input" rows="12" class="w-full flex-1 bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-sm sm:text-base text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-500/60 resize-none leading-relaxed" placeholder="Tulis naskah pidato lengkap atau poin-poin utama presentasi Anda di sini...&#10;&#10;Contoh Struktur Pidato Singkat (PREP):&#10;1. Poin Utama (Point): Sampaikan gagasan inti Anda dengan tegas.&#10;2. Alasan (Reason): Mengapa gagasan ini penting?&#10;3. Contoh (Example): Berikan cerita nyata atau data pendukung.&#10;4. Penegasan (Point): Tutup dengan kesimpulan yang berkesan."></textarea>
+                        <div class="mt-3 flex items-center justify-between text-xs text-slate-400">
+                            <span id="script-word-count">0 kata • Estimasi baca: 0 dtk</span>
+                            <button onclick="insertTemplateScript()" class="text-amber-400 hover:text-amber-300 underline underline-offset-2">Muat Contoh Naskah</button>
+                        </div>
+                    </div>
+
+                    <!-- Teleprompter View -->
+                    <div id="view-teleprompter" class="hidden flex-1 relative bg-slate-950 min-h-[340px] max-h-[420px] overflow-hidden">
+                        <!-- Reading Focus Line -->
+                        <div class="absolute inset-x-0 top-1/3 h-14 bg-amber-500/10 border-y border-amber-500/30 pointer-events-none z-10 flex items-center justify-between px-2">
+                            <span class="text-amber-400 text-xs font-bold">▶</span>
+                            <span class="text-amber-400 text-xs font-bold">◀</span>
+                        </div>
+                        <div id="prompter-scroll-area" class="teleprompter-container h-full overflow-y-auto px-8 py-36 text-center select-none">
+                            <p id="prompter-text-display" class="font-display font-semibold text-slate-100 leading-relaxed whitespace-pre-wrap" style="font-size: 24px;">
+                                Belum ada naskah. Silakan kembali ke Editor Naskah untuk menulis teks pidato Anda.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column (5 cols): Timer, Voice Recorder & Live Transcript -->
+                <div class="lg:col-span-5 flex flex-col gap-6">
+                    
+                    <!-- Timer & Pacing Card -->
+                    <div id="timer-card" class="bg-slate-900 border-2 border-emerald-500/30 rounded-2xl p-5 shadow-xl transition-colors duration-500">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <span id="timer-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Pengatur Waktu Pidato</span>
+                            </div>
+                            <span id="timer-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">Siap Mulai</span>
+                        </div>
+
+                        <!-- Timer Digital Display -->
+                        <div class="text-center my-3">
+                            <div id="timer-display" class="font-display font-extrabold text-5xl sm:text-6xl tracking-tight text-white tabular-nums">
+                                02:00
+                            </div>
+                            <p id="elapsed-display" class="text-xs text-slate-400 mt-1">Waktu berjalan: 00:00</p>
+                        </div>
+
+                        <!-- Duration Presets -->
+                        <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+                            <button onclick="setTimerDuration(60)" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-all">1 Mnt</button>
+                            <button onclick="setTimerDuration(120)" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/50 transition-all">2 Mnt</button>
+                            <button onclick="setTimerDuration(180)" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-all">3 Mnt</button>
+                            <button onclick="setTimerDuration(300)" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-all">5 Mnt</button>
+                            <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1">
+                                <input type="number" id="custom-minutes" min="1" max="60" placeholder="Mnt" class="w-10 bg-transparent text-xs text-center text-white focus:outline-none">
+                                <button onclick="applyCustomTimer()" class="text-[11px] text-amber-400 font-bold hover:text-amber-300">Set</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recording & Live Speech Recognition Card -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-display font-bold text-base text-white flex items-center gap-2">
+                                    <i data-lucide="mic-2" class="w-4 h-4 text-amber-400"></i>
+                                    <span>Perekam & Transkrip Otomatis</span>
+                                </h3>
+                                <span id="speech-api-status" class="text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">id-ID Aktif</span>
+                            </div>
+
+                            <!-- Browser Fallback Notice -->
+                            <div id="speech-warning" class="hidden mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+                                Browser Anda tidak mendukung transkripsi suara otomatis (Web Speech API). Perekaman audio tetap berjalan, atau Anda dapat menempelkan transkrip secara manual setelah selesai.
+                            </div>
+
+                            <!-- Live Transcript Box -->
+                            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 h-36 overflow-y-auto text-sm leading-relaxed relative">
+                                <div id="live-transcript-box" class="text-slate-300 whitespace-pre-wrap">
+                                    <span class="text-slate-500 italic">Tekan tombol "Mulai Latihan" di bawah, lalu mulailah berbicara dengan jelas...</span>
+                                </div>
+                                <span id="interim-transcript" class="text-amber-400/80 italic"></span>
+                            </div>
+                        </div>
+
+                        <!-- Record Controls -->
+                        <div class="mt-4 space-y-3">
+                            <div class="flex items-center gap-3">
+                                <button id="btn-record-toggle" onclick="toggleRecording()" class="flex-1 flex items-center justify-center gap-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-display font-bold py-3.5 px-5 rounded-xl shadow-lg shadow-amber-500/20 transition-all active:scale-98">
+                                    <i data-lucide="mic" class="w-5 h-5"></i>
+                                    <span id="btn-record-label">Mulai Latihan</span>
+                                </button>
+                                <button onclick="resetSession()" title="Reset Sesi" class="p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-all">
+                                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+
+                            <!-- Audio Playback Bar (Appears after recording) -->
+                            <div id="audio-playback-wrapper" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3">
+                                <p class="text-[11px] font-semibold text-slate-400 mb-1.5 flex items-center gap-1.5">
+                                    <i data-lucide="headphones" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                    <span>Dengarkan Kembali Rekaman Anda:</span>
+                                </p>
+                                <audio id="audio-player" controls class="w-full h-8 rounded-lg"></audio>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- BOTTOM SECTION: SPEECH ANALYTICS & AI COACH FEEDBACK      -->
+            <!-- ========================================================= -->
+            <div id="analytics-section" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <h2 class="font-display font-bold text-lg sm:text-xl text-white flex items-center gap-2">
+                            <i data-lucide="activity" class="w-5 h-5 text-emerald-400"></i>
+                            <span>Analisis Performa & Umpan Balik Pelatih AI</span>
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Evaluasi kecepatan bicara (WPM), deteksi kata pengisi, dan saran mendalam dari Gemini AI.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="analyzeManualText()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-all">
+                            Analisis Teks Manual
+                        </button>
+                        <button onclick="requestAICoach()" id="btn-ai-coach" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition-all active:scale-95">
+                            <i data-lucide="bot" class="w-4 h-4"></i>
+                            <span>Minta Evaluasi AI Coach</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Metrics Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Metric 1: WPM -->
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+                        <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+                            <span>Kecepatan Bicara</span>
+                            <i data-lucide="gauge" class="w-4 h-4 text-amber-400"></i>
+                        </div>
+                        <div class="flex items-baseline gap-2">
+                            <span id="metric-wpm" class="font-display font-extrabold text-3xl text-white">0</span>
+                            <span class="text-xs text-slate-400 font-medium">WPM</span>
+                        </div>
+                        <p id="metric-wpm-status" class="text-xs mt-1.5 font-medium text-slate-400">Ideal: 110 – 150 WPM</p>
+                    </div>
+
+                    <!-- Metric 2: Filler Words -->
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+                        <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+                            <span>Kata Pengisi (Filler)</span>
+                            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-400"></i>
+                        </div>
+                        <div class="flex items-baseline gap-2">
+                            <span id="metric-fillers" class="font-display font-extrabold text-3xl text-white">0</span>
+                            <span class="text-xs text-slate-400 font-medium">kata terdeteksi</span>
+                        </div>
+                        <p id="metric-fillers-detail" class="text-xs mt-1.5 text-slate-400 truncate">Contoh: eee, anu, gitu, kayak</p>
+                    </div>
+
+                    <!-- Metric 3: Total Words -->
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+                        <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+                            <span>Total Kata Terucap</span>
+                            <i data-lucide="message-square-text" class="w-4 h-4 text-sky-400"></i>
+                        </div>
+                        <div class="flex items-baseline gap-2">
+                            <span id="metric-words" class="font-display font-extrabold text-3xl text-white">0</span>
+                            <span class="text-xs text-slate-400 font-medium">kata</span>
+                        </div>
+                        <p id="metric-duration-text" class="text-xs mt-1.5 text-slate-400">Durasi bicara: 0 detik</p>
+                    </div>
+
+                    <!-- Metric 4: Clarity / Filler Ratio -->
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+                        <div class="flex items-center justify-between text-slate-400 text-xs mb-1">
+                            <span>Kebersihan Artikulasi</span>
+                            <i data-lucide="award" class="w-4 h-4 text-emerald-400"></i>
+                        </div>
+                        <div class="flex items-baseline gap-2">
+                            <span id="metric-clarity" class="font-display font-extrabold text-3xl text-emerald-400">100%</span>
+                        </div>
+                        <p id="metric-clarity-status" class="text-xs mt-1.5 text-slate-400">Minim kata pengisi</p>
+                    </div>
+                </div>
+
+                <!-- Highlighted Transcript Review & AI Feedback Split -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Highlighted Transcript -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Transkrip dengan Sorotan Filler Words</h4>
+                            <span class="text-[11px] bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded">Sorotan = Kata Pengisi</span>
+                        </div>
+                        <div id="highlighted-transcript" contenteditable="true" class="flex-1 min-h-[160px] max-h-[260px] overflow-y-auto text-sm text-slate-200 leading-relaxed p-3 bg-slate-900/60 rounded-lg border border-slate-800/80 focus:outline-none focus:border-amber-500/50" placeholder="Hasil transkrip akan muncul di sini. Anda juga bisa mengetik atau menempelkan teks di kotak ini lalu klik 'Analisis Teks Manual'."></div>
+                        <div id="filler-breakdown" class="mt-3 flex flex-wrap gap-1.5 text-xs"></div>
+                    </div>
+
+                    <!-- AI Coach Feedback Output -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                <span>Evaluasi Pelatih AI (Gemini Coach)</span>
+                            </h4>
+                            <button onclick="saveCurrentSession()" id="btn-save-session" class="text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 px-2.5 py-1 rounded-lg font-semibold transition-all flex items-center gap-1">
+                                <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+                                <span>Simpan ke Riwayat</span>
+                            </button>
+                        </div>
+
+                        <div id="ai-feedback-container" class="flex-1 min-h-[160px] max-h-[260px] overflow-y-auto text-sm text-slate-300 leading-relaxed p-3.5 bg-slate-900/60 rounded-lg border border-slate-800/80">
+                            <div class="h-full flex flex-col items-center justify-center text-center text-slate-500 py-6">
+                                <i data-lucide="bot" class="w-8 h-8 mb-2 text-slate-600"></i>
+                                <p class="text-xs max-w-xs">Selesaikan rekaman latihan Anda, lalu klik <strong class="text-emerald-400">"Minta Evaluasi AI Coach"</strong> untuk mendapatkan skor, analisis struktur, dan saran kalimat pembuka/penutup yang memukau.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: PEMANASAN VOKAL & TONGUE TWISTERS                  -->
+        <!-- ========================================================= -->
+        <section id="tab-warmup" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Left (5 cols): Breathing Exercise Box -->
+                <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col items-center justify-between text-center">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">Atasi Gugup & Demam Panggung</span>
+                        <h2 class="font-display font-bold text-xl text-white mt-3">Latihan Pernapasan Diafragma</h2>
+                        <p class="text-xs text-slate-400 mt-1">Teknik 4-4-4 untuk menenangkan detak jantung dan menstabilkan suara sebelum tampil.</p>
+                    </div>
+
+                    <!-- Animated Breathing Circle -->
+                    <div class="relative my-10 flex items-center justify-center w-52 h-52">
+                        <div id="breath-outer-ring" class="absolute inset-0 rounded-full border-2 border-dashed border-slate-700"></div>
+                        <div id="breath-circle" class="w-32 h-32 rounded-full bg-gradient-to-br from-emerald-400/30 to-amber-500/30 border-2 border-emerald-400 flex flex-col items-center justify-center transition-transform duration-1000 ease-in-out shadow-lg shadow-emerald-500/10">
+                            <span id="breath-instruction" class="font-display font-bold text-sm text-white">Siap?</span>
+                            <span id="breath-counter" class="text-xs text-emerald-300 font-mono mt-0.5">4-4-4</span>
+                        </div>
+                    </div>
+
+                    <div class="w-full space-y-3">
+                        <button id="btn-breath-toggle" onclick="toggleBreathing()" class="w-full py-3 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-sm transition-all">
+                            Mulai Latihan Napas
+                        </button>
+                        <div class="grid grid-cols-3 gap-2 text-[11px] text-slate-400 bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                            <div><strong class="text-emerald-400 block">4 Detik</strong>Tarik Napas</div>
+                            <div><strong class="text-amber-400 block">4 Detik</strong>Tahan</div>
+                            <div><strong class="text-sky-400 block">4 Detik</strong>Hembuskan</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right (7 cols): Vocal Warmup & Indonesian Tongue Twisters -->
+                <div class="lg:col-span-7 space-y-6">
+                    <!-- Vocal Warmup Steps -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                        <h3 class="font-display font-bold text-lg text-white flex items-center gap-2 mb-4">
+                            <i data-lucide="volume-2" class="w-5 h-5 text-amber-400"></i>
+                            <span>Pemanasan Vokal & Artikulasi (3 Menit)</span>
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="bg-slate-950 border border-slate-800 p-4 rounded-xl">
+                                <span class="text-xs font-bold text-amber-400">1. Lip Trills (Getar Bibir)</span>
+                                <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Rapatkan bibir dengan rileks, lalu tiupkan udara sambil bersuara "Brrrr..." dari nada rendah ke tinggi selama 30 detik.</p>
+                            </div>
+                            <div class="bg-slate-950 border border-slate-800 p-4 rounded-xl">
+                                <span class="text-xs font-bold text-emerald-400">2. Senam Vokal A-I-U-E-O</span>
+                                <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Ucapkan huruf vokal <strong>A - I - U - E - O</strong> dengan bukaan mulut maksimal dan artikulasi rahang yang tegas sebanyak 5 kali.</p>
+                            </div>
+                            <div class="bg-slate-950 border border-slate-800 p-4 rounded-xl">
+                                <span class="text-xs font-bold text-sky-400">3. Humming (Bergumam)</span>
+                                <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Tutup mulut dan gumamkan huruf "Mmmm..." hingga terasa getaran hangat di area hidung dan bibir untuk resonansi suara bulat.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tongue Twisters List -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                                    <i data-lucide="zap" class="w-5 h-5 text-amber-400"></i>
+                                    <span>Pelintir Lidah (Tongue Twisters) Indonesia</span>
+                                </h3>
+                                <p class="text-xs text-slate-400">Ucapkan 3 kali berturut-turut dengan cepat tanpa terselip!</p>
+                            </div>
+                            <button onclick="shuffleTongueTwister()" class="text-xs bg-slate-800 hover:bg-slate-700 text-amber-400 px-3 py-1.5 rounded-lg border border-slate-700 font-semibold flex items-center gap-1.5">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <span>Acak Tantangan</span>
+                            </button>
+                        </div>
+
+                        <!-- Featured Challenge Box -->
+                        <div class="bg-gradient-to-r from-amber-500/10 to-emerald-500/10 border border-amber-500/30 rounded-xl p-4 mb-4">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Tantangan Aktif</span>
+                            <p id="featured-twister" class="font-display font-bold text-base sm:text-lg text-white mt-1">
+                                "Kuku-kuku kaki kakak-kakakku kaku-kaku karena kedinginan."
+                            </p>
+                        </div>
+
+                        <!-- List of Tongue Twisters -->
+                        <div id="twister-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: RIWAYAT LATIHAN (PROGRESS TRACKER)                 -->
+        <!-- ========================================================= -->
+        <section id="tab-history" class="hidden space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4 mb-6">
+                    <div>
+                        <h2 class="font-display font-bold text-xl text-white flex items-center gap-2">
+                            <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>
+                            <span>Jejak Progres & Riwayat Latihan</span>
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Data tersimpan secara lokal di browser Anda untuk memantau perkembangan kemampuan berbicara.</p>
+                    </div>
+                    <button onclick="clearAllHistory()" class="self-start sm:self-auto text-xs text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 px-3 py-2 rounded-xl font-semibold transition-all flex items-center gap-1.5">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Hapus Semua Riwayat</span>
+                    </button>
+                </div>
+
+                <!-- Summary Stats -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                        <span class="text-xs text-slate-400">Total Sesi Latihan</span>
+                        <p id="stat-total-sessions" class="font-display font-extrabold text-2xl text-white mt-1">0 Sesi</p>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                        <span class="text-xs text-slate-400">Rata-Rata Kecepatan Bicara</span>
+                        <p id="stat-avg-wpm" class="font-display font-extrabold text-2xl text-amber-400 mt-1">0 WPM</p>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                        <span class="text-xs text-slate-400">Rata-Rata Kebersihan Kata</span>
+                        <p id="stat-avg-clarity" class="font-display font-extrabold text-2xl text-emerald-400 mt-1">0%</p>
+                    </div>
+                </div>
+
+                <!-- History Cards Container -->
+                <div id="history-list" class="space-y-4"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 py-5 text-center text-xs text-slate-500">
+        <p>OratoID — Asisten Latihan Public Speaking Interaktif • Didukung oleh Web Speech API & Gemini AI</p>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                              -->
+    <!-- ========================================================= -->
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // ==========================================
+        // 1. DATA & CONSTANTS
+        // ==========================================
+        const TOPICS_DB = {
+            umum: [
+                "Satu kebiasaan kecil yang mengubah hidup saya secara drastis.",
+                "Mengapa kegagalan di masa muda justru menjadi aset paling berharga.",
+                "Jika saya bisa makan malam dengan satu tokoh sejarah Indonesia, siapa dia dan mengapa?",
+                "Arti kesuksesan sejati di luar ukuran materi dan jabatan.",
+                "Pelajaran hidup terpenting yang saya dapatkan dari kota tempat saya tumbuh."
+            ],
+            bisnis: [
+                "Mengapa empati adalah keterampilan kepemimpinan terpenting di era modern.",
+                "Cara meyakinkan klien atau investor dalam waktu 60 detik (Elevator Pitch).",
+                "Budaya kerja WFH vs WFO: Mana yang lebih mendorong inovasi tim?",
+                "Bagaimana mengubah keluhan pelanggan menjadi loyalitas jangka panjang.",
+                "Pentingnya personal branding bagi profesional muda di era digital."
+            ],
+            teknologi: [
+                "Apakah Kecerdasan Buatan (AI) akan menggantikan kreativitas manusia atau justru memperkuatnya?",
+                "Dampak media sosial terhadap rentang perhatian (attention span) generasi muda.",
+                "Masa depan pendidikan Indonesia dengan hadirnya teknologi pembelajaran adaptif.",
+                "Keamanan privasi data pribadi: Seberapa peduli masyarakat kita hari ini?",
+                "Teknologi hijau dan peran inovasi digital dalam mengatasi perubahan iklim."
+            ],
+            kreatif: [
+                "Bayangkan Anda adalah seorang agen properti yang menjual rumah hantu kepada keluarga muda.",
+                "Jelaskan cara membuat mi instan seolah-olah itu adalah operasi bedah jantung yang menegangkan.",
+                "Mengapa kucing sebenarnya adalah penguasa rahasia planet Bumi.",
+                "Jika warna memiliki rasa, seperti apa rasa warna biru dan kuning?",
+                "Pidato kampanye Anda sebagai calon Presiden Republik Bulan."
+            ],
+            debat: [
+                "Haruskah penggunaan ponsel pintar dilarang sepenuhnya di lingkungan sekolah?",
+                "Gelar sarjana vs keterampilan praktis: Mana yang lebih relevan di pasar kerja saat ini?",
+                "Apakah transportasi umum gratis dapat menyelesaikan masalah kemacetan kota besar?",
+                "Batasan kebebasan berpendapat di ruang digital: Di mana garis tegasnya?",
+                "Haruskah perusahaan menerapkan sistem 4 hari kerja dalam seminggu?"
+            ]
+        };
+
+        const TONGUE_TWISTERS = [
+            { level: "Pemula", text: "Kuku-kuku kaki kakak-kakakku kaku-kaku karena kedinginan." },
+            { level: "Pemula", text: "Sate kelapa, sate kepala, kepala kuda, kelapa muda." },
+            { level: "Menengah", text: "Ular melingkar-lingkar di atas pagar bundar Pak Umar." },
+            { level: "Menengah", text: "Cici cari cacing di cicak, cicak cari cacing di Cici." },
+            { level: "Menengah", text: "Buaya-buaya putih buas berburu buruan di muara." },
+            { level: "Mahir", text: "Kelapa diparut, kepala digaruk; garuk kepala parut kelapa." },
+            { level: "Mahir", text: "Dudung ambil dandang di dinding depan gedung Bandung." },
+            { level: "Mahir", text: "Toko-toko di kota kita tutup ketika kutu-kutu kuda kutukan datang." }
+        ];
+
+        // Indonesian Filler Words Regex & Dictionary
+        const FILLER_WORDS = [
+            "eee", "ee", "emm", "em", "hmm", "hm", "anu", "apa ya", "apa namanya",
+            "gitu", "begitu", "kayak", "kayaknya", "sebenernya", "sebenarnya",
+            "maksudnya", "jadi", "terus", "nah", "kan", "ya kan", "sih", "dong"
+        ];
+
+        // ==========================================
+        // 2. STATE MANAGEMENT
+        // ==========================================
+        let appState = {
+            currentTopic: "",
+            currentCategory: "Umum",
+            timerDuration: 120, // seconds
+            timeRemaining: 120,
+            elapsedSeconds: 0,
+            timerInterval: null,
+            isRecording: false,
+            finalTranscript: "",
+            interimTranscript: "",
+            mediaRecorder: null,
+            audioChunks: [],
+            audioBlobUrl: null,
+            recognition: null,
+            speechSupported: false,
+            prompterScrolling: false,
+            prompterInterval: null,
+            prompterFontSize: 24,
+            breathingActive: false,
+            breathingInterval: null,
+            lastAnalysis: {
+                wpm: 0,
+                fillerCount: 0,
+                totalWords: 0,
+                clarity: 100,
+                duration: 0,
+                transcript: "",
+                aiFeedback: ""
+            }
+        };
+
+        // ==========================================
+        // 3. UI & NAVIGATION HELPERS
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-800 border-slate-700 text-white',
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function switchTab(tabName) {
+            ['studio', 'warmup', 'history'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${t}`);
+                btn.classList.remove('bg-amber-500', 'text-slate-950', 'font-semibold', 'shadow-sm');
+                btn.classList.add('text-slate-400', 'font-medium');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.remove('text-slate-400', 'font-medium');
+            activeBtn.classList.add('bg-amber-500', 'text-slate-950', 'font-semibold', 'shadow-sm');
+
+            if (tabName === 'history') {
+                renderHistory();
+            }
+        }
+
+        // ==========================================
+        // 4. TOPIC GENERATOR & TELEPROMPTER
+        // ==========================================
+        function generateTopic() {
+            const catSelect = document.getElementById('topic-category');
+            const categoryKey = catSelect.value;
+            const categoryLabel = catSelect.options[catSelect.selectedIndex].text.replace(/^[^\w]+/, '');
+            const list = TOPICS_DB[categoryKey] || TOPICS_DB.umum;
+            
+            let randomTopic = list[Math.floor(Math.random() * list.length)];
+            if (randomTopic === appState.currentTopic && list.length > 1) {
+                randomTopic = list.find(t => t !== appState.currentTopic);
+            }
+
+            appState.currentTopic = randomTopic;
+            appState.currentCategory = categoryLabel;
+
+            document.getElementById('topic-text').textContent = `"${randomTopic}"`;
+            document.getElementById('topic-text').classList.remove('italic', 'text-slate-400');
+            document.getElementById('topic-text').classList.add('text-white', 'font-semibold');
+
+            const tagEl = document.getElementById('topic-tag');
+            tagEl.textContent = categoryLabel;
+            tagEl.classList.remove('hidden');
+
+            const useBtn = document.getElementById('btn-use-topic');
+            useBtn.classList.remove('hidden');
+            useBtn.classList.add('flex');
+        }
+
+        function useTopicInNotes() {
+            if (!appState.currentTopic) return;
+            const scriptInput = document.getElementById('script-input');
+            const template = `TOPIK: ${appState.currentTopic}\n\n• Pembukaan (Hook): \n• Poin Utama 1: \n• Poin Utama 2: \n• Penutup (Call to Action): `;
+            scriptInput.value = scriptInput.value ? `${scriptInput.value}\n\n${template}` : template;
+            updateScriptStats();
+            showToast("Topik berhasil disalin ke editor catatan!", "success");
+        }
+
+        function insertTemplateScript() {
+            const sample = `Selamat pagi dan salam sejahtera untuk kita semua.\n\nPernahkah Anda merasa bahwa waktu 24 jam dalam sehari terasa tidak pernah cukup? Hari ini, saya ingin berbagi satu prinsip sederhana yang mengubah cara saya bekerja: fokus pada prioritas, bukan kesibukan.\n\nPertama, tentukan tiga tugas terpenting setiap pagi sebelum membuka pesan masuk. Kedua, berikan jeda istirahat agar pikiran tetap jernih.\n\nIngatlah bahwa produktivitas sejati bukan tentang seberapa banyak hal yang kita lakukan, melainkan seberapa besar dampak dari hal yang kita selesaikan. Terima kasih.`;
+            document.getElementById('script-input').value = sample;
+            updateScriptStats();
+            showToast("Contoh naskah pidato dimuat.", "info");
+        }
+
+        function updateScriptStats() {
+            const text = document.getElementById('script-input').value.trim();
+            const words = text ? text.split(/\s+/).length : 0;
+            const estSeconds = Math.round((words / 130) * 60);
+            document.getElementById('script-word-count').textContent = `${words} kata • Estimasi baca: ${estSeconds} dtk`;
+        }
+        document.getElementById('script-input').addEventListener('input', updateScriptStats);
+
+        function setEditorMode(mode) {
+            const btnEdit = document.getElementById('btn-mode-edit');
+            const btnPrompter = document.getElementById('btn-mode-prompter');
+            const viewEdit = document.getElementById('view-editor');
+            const viewPrompter = document.getElementById('view-teleprompter');
+            const controls = document.getElementById('prompter-controls');
+
+            if (mode === 'edit') {
+                stopPrompterScroll();
+                btnEdit.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition-all flex items-center gap-1.5";
+                btnPrompter.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition-all flex items-center gap-1.5";
+                viewEdit.classList.remove('hidden');
+                viewPrompter.classList.add('hidden');
+                controls.classList.add('hidden');
+                controls.classList.remove('flex');
+            } else {
+                const rawScript = document.getElementById('script-input').value.trim();
+                document.getElementById('prompter-text-display').textContent = rawScript || "Belum ada naskah. Silakan kembali ke Editor Naskah untuk menulis teks pidato Anda.";
+                document.getElementById('prompter-scroll-area').scrollTop = 0;
+
+                btnPrompter.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition-all flex items-center gap-1.5";
+                btnEdit.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition-all flex items-center gap-1.5";
+                viewPrompter.classList.remove('hidden');
+                viewEdit.classList.add('hidden');
+                controls.classList.remove('hidden');
+                controls.classList.add('flex');
+            }
+        }
+
+        function togglePrompterScroll() {
+            if (appState.prompterScrolling) {
+                stopPrompterScroll();
+            } else {
+                appState.prompterScrolling = true;
+                const btn = document.getElementById('btn-prompter-play');
+                btn.innerHTML = `<i data-lucide="pause" class="w-3.5 h-3.5"></i><span>Jeda</span>`;
+                btn.classList.replace('bg-emerald-500', 'bg-amber-500');
+                lucide.createIcons();
+
+                const area = document.getElementById('prompter-scroll-area');
+                appState.prompterInterval = setInterval(() => {
+                    const speed = parseInt(document.getElementById('prompter-speed').value, 10);
+                    area.scrollTop += speed * 0.6;
+                    if (area.scrollTop + area.clientHeight >= area.scrollHeight - 5) {
+                        stopPrompterScroll();
+                    }
+                }, 30);
+            }
+        }
+
+        function stopPrompterScroll() {
+            appState.prompterScrolling = false;
+            clearInterval(appState.prompterInterval);
+            const btn = document.getElementById('btn-prompter-play');
+            btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5"></i><span>Mulai Scroll</span>`;
+            btn.classList.replace('bg-amber-500', 'bg-emerald-500');
+            lucide.createIcons();
+        }
+
+        function changePrompterFont(delta) {
+            appState.prompterFontSize = Math.min(44, Math.max(16, appState.prompterFontSize + delta));
+            document.getElementById('prompter-text-display').style.fontSize = `${appState.prompterFontSize}px`;
+            document.getElementById('prompter-font-label').textContent = `${appState.prompterFontSize}px`;
+        }
+
+        // ==========================================
+        // 5. TIMER & PACING VISUAL INDICATOR
+        // ==========================================
+        function formatTime(sec) {
+            const absSec = Math.abs(sec);
+            const m = Math.floor(absSec / 60).toString().padStart(2, '0');
+            const s = (absSec % 60).toString().padStart(2, '0');
+            return `${sec < 0 ? '-' : ''}${m}:${s}`;
+        }
+
+        function setTimerDuration(seconds) {
+            if (appState.isRecording) {
+                showToast("Hentikan rekaman terlebih dahulu sebelum mengubah waktu.", "warning");
+                return;
+            }
+            appState.timerDuration = seconds;
+            appState.timeRemaining = seconds;
+            appState.elapsedSeconds = 0;
+            updateTimerUI();
+        }
+
+        function applyCustomTimer() {
+            const mins = parseInt(document.getElementById('custom-minutes').value, 10);
+            if (mins && mins > 0 && mins <= 60) {
+                setTimerDuration(mins * 60);
+                showToast(`Timer diatur ke ${mins} menit.`, "info");
+            } else {
+                showToast("Masukkan durasi antara 1 hingga 60 menit.", "warning");
+            }
+        }
+
+        function updateTimerUI() {
+            const display = document.getElementById('timer-display');
+            const elapsedEl = document.getElementById('elapsed-display');
+            const card = document.getElementById('timer-card');
+            const dot = document.getElementById('timer-status-dot');
+            const badge = document.getElementById('timer-badge');
+
+            display.textContent = formatTime(appState.timeRemaining);
+            elapsedEl.textContent = `Waktu berjalan: ${formatTime(appState.elapsedSeconds)}`;
+
+            // Visual Pacing Colors: Green (Safe), Yellow (Warning <= 20% or <= 15s), Red (Time Up <= 0)
+            const warningThreshold = Math.min(20, Math.ceil(appState.timerDuration * 0.2));
+
+            card.classList.remove('border-emerald-500/30', 'border-amber-500/60', 'border-rose-500');
+            dot.classList.remove('bg-emerald-400', 'bg-amber-400', 'bg-rose-500', 'animate-ping');
+            badge.classList.remove('bg-emerald-500/15', 'text-emerald-400', 'bg-amber-500/20', 'text-amber-300', 'bg-rose-500/20', 'text-rose-400');
+
+            if (appState.timeRemaining <= 0) {
+                card.classList.add('border-rose-500');
+                dot.classList.add('bg-rose-500');
+                badge.classList.add('bg-rose-500/20', 'text-rose-400');
+                badge.textContent = "Waktu Habis!";
+                display.classList.add('text-rose-400');
+            } else if (appState.timeRemaining <= warningThreshold) {
+                card.classList.add('border-amber-500/60');
+                dot.classList.add('bg-amber-400');
+                badge.classList.add('bg-amber-500/20', 'text-amber-300');
+                badge.textContent = "Segera Tutup Pidato";
+                display.classList.remove('text-rose-400');
+            } else {
+                card.classList.add('border-emerald-500/30');
+                dot.classList.add('bg-emerald-400');
+                badge.classList.add('bg-emerald-500/15', 'text-emerald-400');
+                badge.textContent = appState.isRecording ? "Zona Aman" : "Siap Mulai";
+                display.classList.remove('text-rose-400');
+            }
+        }
+
+        // ==========================================
+        // 6. WEB SPEECH API & MEDIA RECORDER
+        // ==========================================
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                appState.speechSupported = false;
+                document.getElementById('speech-api-status').textContent = "Audio Saja";
+                document.getElementById('speech-api-status').className = "text-[11px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20";
+                document.getElementById('speech-warning').classList.remove('hidden');
+                return;
+            }
+
+            appState.speechSupported = true;
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'id-ID';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            recognition.onresult = (event) => {
+                let interim = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        appState.finalTranscript += event.results[i][0].transcript + ' ';
+                    } else {
+                        interim += event.results[i][0].transcript;
+                    }
+                }
+                appState.interimTranscript = interim;
+                renderLiveTranscript();
+            };
+
+            recognition.onerror = (event) => {
+                if (event.error !== 'no-speech' && event.error !== 'aborted') {
+                    console.warn("Speech recognition error:", event.error);
+                }
+            };
+
+            recognition.onend = () => {
+                // Auto-restart if still recording (browsers often pause continuous recognition)
+                if (appState.isRecording) {
+                    try {
+                        recognition.start();
+                    } catch (e) {}
+                }
+            };
+
+            appState.recognition = recognition;
+        }
+
+        function renderLiveTranscript() {
+            const box = document.getElementById('live-transcript-box');
+            const interimEl = document.getElementById('interim-transcript');
+            if (appState.finalTranscript || appState.interimTranscript) {
+                box.textContent = appState.finalTranscript;
+                interimEl.textContent = appState.interimTranscript;
+            }
+        }
+
+        async function toggleRecording() {
+            if (appState.isRecording) {
+                stopRecording();
+            } else {
+                await startRecording();
+            }
+        }
+
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                
+                // Reset previous session transcript if starting fresh
+                if (appState.elapsedSeconds === 0) {
+                    appState.finalTranscript = "";
+                    appState.interimTranscript = "";
+                    document.getElementById('live-transcript-box').textContent = "";
+                    document.getElementById('interim-transcript').textContent = "";
+                    document.getElementById('audio-playback-wrapper').classList.add('hidden');
+                }
+
+                // Setup MediaRecorder
+                appState.audioChunks = [];
+                appState.mediaRecorder = new MediaRecorder(stream);
+                appState.mediaRecorder.ondataavailable = (e) => {
+                    if (e.data.size > 0) appState.audioChunks.push(e.data);
+                };
+                appState.mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(appState.audioChunks, { type: 'audio/webm' });
+                    if (appState.audioBlobUrl) URL.revokeObjectURL(appState.audioBlobUrl);
+                    appState.audioBlobUrl = URL.createObjectURL(audioBlob);
+                    const player = document.getElementById('audio-player');
+                    player.src = appState.audioBlobUrl;
+                    document.getElementById('audio-playback-wrapper').classList.remove('hidden');
+                    stream.getTracks().forEach(track => track.stop());
+                };
+
+                appState.mediaRecorder.start();
+
+                // Start Speech Recognition
+                if (appState.speechSupported && appState.recognition) {
+                    try {
+                        appState.recognition.start();
+                    } catch (e) {}
+                }
+
+                appState.isRecording = true;
+
+                // Update Button UI
+                const btn = document.getElementById('btn-record-toggle');
+                btn.className = "flex-1 flex items-center justify-center gap-2.5 bg-rose-600 hover:bg-rose-500 text-white font-display font-bold py-3.5 px-5 rounded-xl shadow-lg recording-pulse transition-all";
+                btn.innerHTML = `<i data-lucide="square" class="w-5 h-5 fill-current"></i><span>Selesai & Analisis</span>`;
+                lucide.createIcons();
+
+                // Start Timer Countdown
+                appState.timerInterval = setInterval(() => {
+                    appState.timeRemaining--;
+                    appState.elapsedSeconds++;
+                    updateTimerUI();
+                }, 1000);
+
+                updateTimerUI();
+                showToast("Perekaman dimulai! Silakan berbicara dengan percaya diri.", "success");
+
+            } catch (err) {
+                showToast("Izin mikrofon ditolak atau perangkat audio tidak ditemukan.", "error");
+            }
+        }
+
+        function stopRecording() {
+            appState.isRecording = false;
+            clearInterval(appState.timerInterval);
+            stopPrompterScroll();
+
+            if (appState.mediaRecorder && appState.mediaRecorder.state !== 'inactive') {
+                appState.mediaRecorder.stop();
+            }
+
+            if (appState.speechSupported && appState.recognition) {
+                try {
+                    appState.recognition.stop();
+                } catch (e) {}
+            }
+
+            // Combine any remaining interim text
+            const fullText = (appState.finalTranscript + " " + appState.interimTranscript).trim();
+            appState.finalTranscript = fullText;
+            appState.interimTranscript = "";
+            renderLiveTranscript();
+
+            // Reset Record Button UI
+            const btn = document.getElementById('btn-record-toggle');
+            btn.className = "flex-1 flex items-center justify-center gap-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-display font-bold py-3.5 px-5 rounded-xl shadow-lg shadow-amber-500/20 transition-all";
+            btn.innerHTML = `<i data-lucide="mic" class="w-5 h-5"></i><span>Mulai Latihan</span>`;
+            lucide.createIcons();
+
+            updateTimerUI();
+            runSpeechAnalytics(fullText, appState.elapsedSeconds);
+            showToast("Sesi selesai! Hasil analisis telah diperbarui di bawah.", "info");
+        }
+
+        function resetSession() {
+            if (appState.isRecording) stopRecording();
+            appState.timeRemaining = appState.timerDuration;
+            appState.elapsedSeconds = 0;
+            appState.finalTranscript = "";
+            appState.interimTranscript = "";
+            document.getElementById('live-transcript-box').innerHTML = `<span class="text-slate-500 italic">Tekan tombol "Mulai Latihan" di bawah, lalu mulailah berbicara dengan jelas...</span>`;
+            document.getElementById('interim-transcript').textContent = "";
+            document.getElementById('audio-playback-wrapper').classList.add('hidden');
+            updateTimerUI();
+            showToast("Sesi latihan diatur ulang.", "info");
+        }
+
+        // ==========================================
+        // 7. SPEECH ANALYTICS (WPM & FILLER WORDS)
+        // ==========================================
+        function analyzeManualText() {
+            const box = document.getElementById('highlighted-transcript');
+            const rawText = box.innerText.trim();
+            if (!rawText) {
+                showToast("Tulis atau tempelkan teks transkrip terlebih dahulu.", "warning");
+                return;
+            }
+            const duration = appState.elapsedSeconds > 0 ? appState.elapsedSeconds : Math.max(15, Math.round((rawText.split(/\s+/).length / 130) * 60));
+            runSpeechAnalytics(rawText, duration);
+            showToast("Analisis teks berhasil diperbarui!", "success");
+        }
+
+        function runSpeechAnalytics(transcript, durationSec) {
+            const cleanText = transcript.trim();
+            const wordsArray = cleanText ? cleanText.split(/\s+/) : [];
+            const totalWords = wordsArray.length;
+            const effectiveDuration = Math.max(1, durationSec);
+
+            // Calculate WPM
+            const wpm = totalWords > 0 ? Math.round((totalWords / effectiveDuration) * 60) : 0;
+
+            // Detect Filler Words
+            let fillerCount = 0;
+            const fillerCountsMap = {};
+
+            // Sort fillers by length descending so multi-word phrases ("apa ya") match first
+            const sortedFillers = [...FILLER_WORDS].sort((a, b) => b.length - a.length);
+            const escapedFillers = sortedFillers.map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            const fillerRegex = new RegExp(`\\b(${escapedFillers.join('|')})\\b`, 'gi');
+
+            const highlightedHTML = cleanText.replace(fillerRegex, (match) => {
+                fillerCount++;
+                const lower = match.toLowerCase();
+                fillerCountsMap[lower] = (fillerCountsMap[lower] || 0) + 1;
+                return `<mark class="bg-rose-500/30 text-rose-200 border-b-2 border-rose-500 px-1 rounded font-semibold">${match}</mark>`;
+            });
+
+            // Clarity Percentage
+            const clarity = totalWords > 0 ? Math.max(0, Math.round(((totalWords - fillerCount) / totalWords) * 100)) : 100;
+
+            // Update UI Metrics
+            document.getElementById('metric-wpm').textContent = wpm;
+            const wpmStatus = document.getElementById('metric-wpm-status');
+            if (totalWords === 0) {
+                wpmStatus.textContent = "Ideal: 110 – 150 WPM";
+                wpmStatus.className = "text-xs mt-1.5 font-medium text-slate-400";
+            } else if (wpm < 110) {
+                wpmStatus.textContent = "Terlalu Lambat (<110 WPM) • Tingkatkan energi";
+                wpmStatus.className = "text-xs mt-1.5 font-semibold text-amber-400";
+            } else if (wpm > 150) {
+                wpmStatus.textContent = "Terlalu Cepat (>150 WPM) • Beri jeda napas";
+                wpmStatus.className = "text-xs mt-1.5 font-semibold text-rose-400";
+            } else {
+                wpmStatus.textContent = "Kecepatan Ideal! (110–150 WPM)";
+                wpmStatus.className = "text-xs mt-1.5 font-semibold text-emerald-400";
+            }
+
+            document.getElementById('metric-fillers').textContent = fillerCount;
+            document.getElementById('metric-words').textContent = totalWords;
+            document.getElementById('metric-duration-text').textContent = `Durasi bicara: ${durationSec} detik`;
+            document.getElementById('metric-clarity').textContent = `${clarity}%`;
+
+            const clarityStatus = document.getElementById('metric-clarity-status');
+            if (clarity >= 95) {
+                clarityStatus.textContent = "Sangat Jernih & Profesional";
+                clarityStatus.className = "text-xs mt-1.5 text-emerald-400 font-medium";
+            } else if (clarity >= 85) {
+                clarityStatus.textContent = "Cukup Baik, kurangi sedikit jeda";
+                clarityStatus.className = "text-xs mt-1.5 text-amber-400 font-medium";
+            } else {
+                clarityStatus.textContent = "Perlu latihan mengurangi kata pengisi";
+                clarityStatus.className = "text-xs mt-1.5 text-rose-400 font-medium";
+            }
+
+            // Render Highlighted Transcript
+            const transcriptBox = document.getElementById('highlighted-transcript');
+            transcriptBox.innerHTML = cleanText ? highlightedHTML : "";
+
+            // Render Filler Pills Breakdown
+            const breakdownEl = document.getElementById('filler-breakdown');
+            breakdownEl.innerHTML = "";
+            Object.entries(fillerCountsMap).forEach(([word, count]) => {
+                const badge = document.createElement('span');
+                badge.className = "px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-300 font-medium";
+                badge.textContent = `"${word}" × ${count}`;
+                breakdownEl.appendChild(badge);
+            });
+
+            // Save to state
+            appState.lastAnalysis = {
+                wpm,
+                fillerCount,
+                totalWords,
+                clarity,
+                duration: durationSec,
+                transcript: cleanText,
+                aiFeedback: appState.lastAnalysis.aiFeedback
+            };
+        }
+
+        // ==========================================
+        // 8. GEMINI API INTEGRATION (AI COACH)
+        // ==========================================
+        async function fetchWithBackoff(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (error) {
+                    if (attempt === maxRetries) throw error;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function requestAICoach() {
+            const transcript = document.getElementById('highlighted-transcript').innerText.trim();
+            if (!transcript || transcript.split(/\s+/).length < 5) {
+                showToast("Rekam atau tulis minimal 5 kata pidato agar AI Coach dapat mengevaluasinya.", "warning");
+                return;
+            }
+
+            // Ensure metrics are up to date
+            if (appState.lastAnalysis.totalWords === 0) {
+                analyzeManualText();
+            }
+
+            const btn = document.getElementById('btn-ai-coach');
+            const container = document.getElementById('ai-feedback-container');
+            
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Menganalisis...</span>`;
+            lucide.createIcons();
+
+            container.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-8 text-center">
+                    <div class="w-8 h-8 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin mb-3"></div>
+                    <p class="text-xs text-emerald-300 font-medium">Pelatih AI sedang menganalisis struktur, intonasi teks, dan diksi Anda...</p>
+                </div>
+            `;
+
+            const systemPrompt = `Anda adalah pelatih public speaking profesional Indonesia yang ramah, suportif, dan konstruktif. 
+Tugas Anda adalah mengevaluasi transkrip latihan berbicara pengguna berdasarkan metrik yang diberikan.
+Berikan jawaban terstruktur dalam Bahasa Indonesia yang rapi menggunakan format HTML sederhana (gunakan tag <div>, <strong>, <ul>, <li>, <p> dengan warna teks Tailwind yang terang agar mudah dibaca di latar gelap, JANGAN gunakan markdown backticks \`\`\`html).
+Struktur evaluasi wajib mencakup:
+1. Skor Keseluruhan (Skala 1-100) dengan alasan singkat.
+2. Kekuatan Utama (2 poin positif dari penyampaian/diksi).
+3. Area Perbaikan (2 saran konkret terkait kecepatan WPM, filler words, atau alur).
+4. Contoh Kalimat Pembuka (Hook) & Penutup yang lebih memukau sesuai topik pidato pengguna.`;
+
+            const userQuery = `Topik Latihan: ${appState.currentTopic || "Pidato Bebas"}
+Metrik Performa:
+- Kecepatan Bicara: ${appState.lastAnalysis.wpm} WPM (Ideal: 110-150 WPM)
+- Jumlah Kata Pengisi (Filler Words): ${appState.lastAnalysis.fillerCount} kata
+- Total Kata: ${appState.lastAnalysis.totalWords} kata dalam ${appState.lastAnalysis.duration} detik
+
+Transkrip Pidato Pengguna:
+"${transcript}"`;
+
+            const apiKey = ""; // Runtime provided
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                }
+            };
+
+            try {
+                const result = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const aiText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (aiText) {
+                    const cleanedHtml = aiText.replace(/```html|```/g, '').trim();
+                    container.innerHTML = `<div class="space-y-3 text-xs sm:text-sm text-slate-200 leading-relaxed">${cleanedHtml}</div>`;
+                    appState.lastAnalysis.aiFeedback = container.innerText.trim();
+                    showToast("Evaluasi AI Coach selesai!", "success");
+                } else {
+                    throw new Error("Respons AI kosong.");
+                }
+            } catch (error) {
+                container.innerHTML = `
+                    <div class="p-4 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
+                        <p class="font-bold mb-1">Gagal terhubung ke AI Coach</p>
+                        <p>Terjadi kendala jaringan saat menghubungi layanan Gemini. Silakan coba beberapa saat lagi.</p>
+                    </div>
+                `;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="bot" class="w-4 h-4"></i><span>Minta Evaluasi AI Coach</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        // ==========================================
+        // 9. WARM-UP & TONGUE TWISTERS
+        // ==========================================
+        function initWarmupTab() {
+            const listEl = document.getElementById('twister-list');
+            listEl.innerHTML = TONGUE_TWISTERS.map((item, idx) => `
+                <div onclick="selectTwister(${idx})" class="cursor-pointer bg-slate-950 hover:bg-slate-800/80 border border-slate-800 hover:border-amber-500/40 p-3.5 rounded-xl flex items-center justify-between gap-3 transition-all">
+                    <p class="text-xs sm:text-sm text-slate-200 font-medium">"${item.text}"</p>
+                    <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">${item.level}</span>
+                </div>
+            `).join('');
+        }
+
+        function selectTwister(index) {
+            document.getElementById('featured-twister').textContent = `"${TONGUE_TWISTERS[index].text}"`;
+        }
+
+        function shuffleTongueTwister() {
+            const random = TONGUE_TWISTERS[Math.floor(Math.random() * TONGUE_TWISTERS.length)];
+            document.getElementById('featured-twister').textContent = `"${random.text}"`;
+        }
+
+        function toggleBreathing() {
+            const btn = document.getElementById('btn-breath-toggle');
+            const circle = document.getElementById('breath-circle');
+            const instruction = document.getElementById('breath-instruction');
+            const counter = document.getElementById('breath-counter');
+
+            if (appState.breathingActive) {
+                appState.breathingActive = false;
+                clearInterval(appState.breathingInterval);
+                circle.style.transform = "scale(1)";
+                instruction.textContent = "Siap?";
+                counter.textContent = "4-4-4";
+                btn.textContent = "Mulai Latihan Napas";
+                btn.className = "w-full py-3 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-sm transition-all";
+                return;
+            }
+
+            appState.breathingActive = true;
+            btn.textContent = "Hentikan Latihan";
+            btn.className = "w-full py-3 px-5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-display font-bold text-sm border border-slate-700 transition-all";
+
+            let step = 0; // 0: Tarik (4s), 1: Tahan (4s), 2: Hembuskan (4s)
+            let sec = 4;
+
+            const runStep = () => {
+                if (step === 0) {
+                    instruction.textContent = "Tarik Napas...";
+                    circle.style.transform = "scale(1.42)";
+                } else if (step === 1) {
+                    instruction.textContent = "Tahan...";
+                    circle.style.transform = "scale(1.42)";
+                } else {
+                    instruction.textContent = "Hembuskan...";
+                    circle.style.transform = "scale(1)";
+                }
+                counter.textContent = `${sec} detik`;
+            };
+
+            runStep();
+            appState.breathingInterval = setInterval(() => {
+                sec--;
+                if (sec <= 0) {
+                    step = (step + 1) % 3;
+                    sec = 4;
+                }
+                runStep();
+            }, 1000);
+        }
+
+        // ==========================================
+        // 10. LOCALSTORAGE HISTORY TRACKER
+        // ==========================================
+        const STORAGE_KEY = 'oratoid_practice_history_v1';
+
+        function getHistory() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveCurrentSession() {
+            const transcript = document.getElementById('highlighted-transcript').innerText.trim();
+            if (!transcript) {
+                showToast("Belum ada rekaman atau teks pidato untuk disimpan.", "warning");
+                return;
+            }
+
+            if (appState.lastAnalysis.totalWords === 0) {
+                analyzeManualText();
+            }
+
+            const history = getHistory();
+            const newEntry = {
+                id: Date.now(),
+                date: new Date().toLocaleDateString('id-ID', {
+                    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                }),
+                topic: appState.currentTopic || "Latihan Bebas / Naskah Sendiri",
+                wpm: appState.lastAnalysis.wpm,
+                fillerCount: appState.lastAnalysis.fillerCount,
+                totalWords: appState.lastAnalysis.totalWords,
+                clarity: appState.lastAnalysis.clarity,
+                duration: appState.lastAnalysis.duration,
+                transcript: transcript.slice(0, 220) + (transcript.length > 220 ? "..." : ""),
+                aiSummary: appState.lastAnalysis.aiFeedback ? appState.lastAnalysis.aiFeedback.slice(0, 180) + "..." : "Belum dievaluasi AI"
+            };
+
+            history.unshift(newEntry);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+            updateHistoryBadge();
+            showToast("Sesi latihan berhasil disimpan ke Riwayat!", "success");
+        }
+
+        function deleteHistoryItem(id) {
+            const history = getHistory().filter(item => item.id !== id);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+            renderHistory();
+            updateHistoryBadge();
+            showToast("Catatan sesi dihapus.", "info");
+        }
+
+        function clearAllHistory() {
+            localStorage.removeItem(STORAGE_KEY);
+            renderHistory();
+            updateHistoryBadge();
+            showToast("Semua riwayat latihan telah dibersihkan.", "info");
+        }
+
+        function updateHistoryBadge() {
+            const count = getHistory().length;
+            const badge = document.getElementById('history-badge');
+            if (count > 0) {
+                badge.textContent = count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function renderHistory() {
+            const history = getHistory();
+            const listEl = document.getElementById('history-list');
+
+            document.getElementById('stat-total-sessions').textContent = `${history.length} Sesi`;
+
+            if (history.length === 0) {
+                document.getElementById('stat-avg-wpm').textContent = "0 WPM";
+                document.getElementById('stat-avg-clarity').textContent = "0%";
+                listEl.innerHTML = `
+                    <div class="text-center py-12 bg-slate-950/60 border border-slate-800 rounded-xl">
+                        <i data-lucide="folder-open" class="w-10 h-10 text-slate-600 mx-auto mb-2"></i>
+                        <p class="text-sm text-slate-400 font-medium">Belum ada riwayat sesi latihan.</p>
+                        <p class="text-xs text-slate-500 mt-1">Mulai berlatih di Studio Latihan dan klik "Simpan ke Riwayat".</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            const avgWpm = Math.round(history.reduce((acc, s) => acc + s.wpm, 0) / history.length);
+            const avgClarity = Math.round(history.reduce((acc, s) => acc + s.clarity, 0) / history.length);
+
+            document.getElementById('stat-avg-wpm').textContent = `${avgWpm} WPM`;
+            document.getElementById('stat-avg-clarity').textContent = `${avgClarity}%`;
+
+            listEl.innerHTML = history.map(item => `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1.5 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-semibold text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-md border border-amber-500/20">${item.date}</span>
+                            <span class="text-xs text-slate-400">• ${item.duration} detik (${item.totalWords} kata)</span>
+                        </div>
+                        <h4 class="font-display font-bold text-sm sm:text-base text-white">${item.topic}</h4>
+                        <p class="text-xs text-slate-400 italic">"${item.transcript}"</p>
+                    </div>
+
+                    <div class="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 border-slate-800 pt-3 sm:pt-0">
+                        <div class="text-center">
+                            <span class="block text-[10px] uppercase text-slate-500">Kecepatan</span>
+                            <span class="font-display font-bold text-sm text-white">${item.wpm} WPM</span>
+                        </div>
+                        <div class="text-center">
+                            <span class="block text-[10px] uppercase text-slate-500">Filler</span>
+                            <span class="font-display font-bold text-sm text-rose-400">${item.fillerCount}</span>
+                        </div>
+                        <div class="text-center">
+                            <span class="block text-[10px] uppercase text-slate-500">Kebersihan</span>
+                            <span class="font-display font-bold text-sm text-emerald-400">${item.clarity}%</span>
+                        </div>
+                        <button onclick="deleteHistoryItem(${item.id})" title="Hapus Sesi" class="p-2 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-900 transition-all">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 11. INITIALIZATION ON LOAD
+        // ==========================================
+        window.onload = function () {
+            initSpeechRecognition();
+            initWarmupTab();
+            updateTimerUI();
+            updateHistoryBadge();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
+```
