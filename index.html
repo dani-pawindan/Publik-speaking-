@@ -4,6 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OratoID — Studio Latihan Public Speaking Interaktif</title>
+
+    <!-- PWA Manifest & Theme Color -->
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#f59e0b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter & Plus Jakarta Sans -->
@@ -93,22 +102,30 @@
                     </div>
                 </div>
 
-                <!-- Navigation Tabs -->
-                <nav class="flex items-center gap-1 sm:gap-2 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800/80">
-                    <button onclick="switchTab('studio')" id="nav-studio" class="nav-btn active flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-slate-950 shadow-sm">
-                        <i data-lucide="radio" class="w-4 h-4"></i>
-                        <span>Studio Latihan</span>
+                <!-- Navigation Tabs & PWA Install Button -->
+                <div class="flex items-center gap-3">
+                    <!-- Tombol Install PWA (Akan muncul jika didukung) -->
+                    <button id="pwa-install-btn" class="hidden items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-1.5 rounded-lg shadow-md transition-all active:scale-95">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Instal Aplikasi</span>
                     </button>
-                    <button onclick="switchTab('warmup')" id="nav-warmup" class="nav-btn flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all">
-                        <i data-lucide="wind" class="w-4 h-4"></i>
-                        <span>Pemanasan</span>
-                    </button>
-                    <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all">
-                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-                        <span>Riwayat</span>
-                        <span id="history-badge" class="hidden bg-emerald-500/20 text-emerald-400 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span>
-                    </button>
-                </nav>
+
+                    <nav class="flex items-center gap-1 sm:gap-2 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800/80">
+                        <button onclick="switchTab('studio')" id="nav-studio" class="nav-btn active flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-slate-950 shadow-sm">
+                            <i data-lucide="radio" class="w-4 h-4"></i>
+                            <span>Studio Latihan</span>
+                        </button>
+                        <button onclick="switchTab('warmup')" id="nav-warmup" class="nav-btn flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all">
+                            <i data-lucide="wind" class="w-4 h-4"></i>
+                            <span>Pemanasan</span>
+                        </button>
+                        <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                            <span>Riwayat</span>
+                            <span id="history-badge" class="hidden bg-emerald-500/20 text-emerald-400 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span>
+                        </button>
+                    </nav>
+                </div>
             </div>
         </div>
     </header>
@@ -656,6 +673,9 @@
             }
         };
 
+        // PWA Install Prompt Event Holder
+        let deferredPrompt = null;
+
         // ==========================================
         // 3. UI & NAVIGATION HELPERS
         // ==========================================
@@ -927,7 +947,7 @@
             };
 
             recognition.onend = () => {
-                // Auto-restart if still recording (browsers often pause continuous recognition)
+                // Auto-restart if still recording
                 if (appState.isRecording) {
                     try {
                         recognition.start();
@@ -959,7 +979,6 @@
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 
-                // Reset previous session transcript if starting fresh
                 if (appState.elapsedSeconds === 0) {
                     appState.finalTranscript = "";
                     appState.interimTranscript = "";
@@ -968,7 +987,6 @@
                     document.getElementById('audio-playback-wrapper').classList.add('hidden');
                 }
 
-                // Setup MediaRecorder
                 appState.audioChunks = [];
                 appState.mediaRecorder = new MediaRecorder(stream);
                 appState.mediaRecorder.ondataavailable = (e) => {
@@ -986,7 +1004,6 @@
 
                 appState.mediaRecorder.start();
 
-                // Start Speech Recognition
                 if (appState.speechSupported && appState.recognition) {
                     try {
                         appState.recognition.start();
@@ -995,13 +1012,11 @@
 
                 appState.isRecording = true;
 
-                // Update Button UI
                 const btn = document.getElementById('btn-record-toggle');
                 btn.className = "flex-1 flex items-center justify-center gap-2.5 bg-rose-600 hover:bg-rose-500 text-white font-display font-bold py-3.5 px-5 rounded-xl shadow-lg recording-pulse transition-all";
                 btn.innerHTML = `<i data-lucide="square" class="w-5 h-5 fill-current"></i><span>Selesai & Analisis</span>`;
                 lucide.createIcons();
 
-                // Start Timer Countdown
                 appState.timerInterval = setInterval(() => {
                     appState.timeRemaining--;
                     appState.elapsedSeconds++;
@@ -1031,13 +1046,11 @@
                 } catch (e) {}
             }
 
-            // Combine any remaining interim text
             const fullText = (appState.finalTranscript + " " + appState.interimTranscript).trim();
             appState.finalTranscript = fullText;
             appState.interimTranscript = "";
             renderLiveTranscript();
 
-            // Reset Record Button UI
             const btn = document.getElementById('btn-record-toggle');
             btn.className = "flex-1 flex items-center justify-center gap-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-display font-bold py-3.5 px-5 rounded-xl shadow-lg shadow-amber-500/20 transition-all";
             btn.innerHTML = `<i data-lucide="mic" class="w-5 h-5"></i><span>Mulai Latihan</span>`;
@@ -1082,14 +1095,11 @@
             const totalWords = wordsArray.length;
             const effectiveDuration = Math.max(1, durationSec);
 
-            // Calculate WPM
             const wpm = totalWords > 0 ? Math.round((totalWords / effectiveDuration) * 60) : 0;
 
-            // Detect Filler Words
             let fillerCount = 0;
             const fillerCountsMap = {};
 
-            // Sort fillers by length descending so multi-word phrases ("apa ya") match first
             const sortedFillers = [...FILLER_WORDS].sort((a, b) => b.length - a.length);
             const escapedFillers = sortedFillers.map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
             const fillerRegex = new RegExp(`\\b(${escapedFillers.join('|')})\\b`, 'gi');
@@ -1101,10 +1111,8 @@
                 return `<mark class="bg-rose-500/30 text-rose-200 border-b-2 border-rose-500 px-1 rounded font-semibold">${match}</mark>`;
             });
 
-            // Clarity Percentage
             const clarity = totalWords > 0 ? Math.max(0, Math.round(((totalWords - fillerCount) / totalWords) * 100)) : 100;
 
-            // Update UI Metrics
             document.getElementById('metric-wpm').textContent = wpm;
             const wpmStatus = document.getElementById('metric-wpm-status');
             if (totalWords === 0) {
@@ -1138,11 +1146,9 @@
                 clarityStatus.className = "text-xs mt-1.5 text-rose-400 font-medium";
             }
 
-            // Render Highlighted Transcript
             const transcriptBox = document.getElementById('highlighted-transcript');
             transcriptBox.innerHTML = cleanText ? highlightedHTML : "";
 
-            // Render Filler Pills Breakdown
             const breakdownEl = document.getElementById('filler-breakdown');
             breakdownEl.innerHTML = "";
             Object.entries(fillerCountsMap).forEach(([word, count]) => {
@@ -1152,7 +1158,6 @@
                 breakdownEl.appendChild(badge);
             });
 
-            // Save to state
             appState.lastAnalysis = {
                 wpm,
                 fillerCount,
@@ -1191,7 +1196,6 @@
                 return;
             }
 
-            // Ensure metrics are up to date
             if (appState.lastAnalysis.totalWords === 0) {
                 analyzeManualText();
             }
@@ -1472,9 +1476,53 @@ Transkrip Pidato Pengguna:
         }
 
         // ==========================================
-        // 11. INITIALIZATION ON LOAD
+        // 11. PWA INSTALLATION PROMPT HANDLING
+        // ==========================================
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent Chrome 67 and earlier from automatically showing the prompt
+            e.preventDefault();
+            // Stash the event so it can be triggered later.
+            deferredPrompt = e;
+            // Update UI notify the user they can install the PWA
+            const installBtn = document.getElementById('pwa-install-btn');
+            if (installBtn) {
+                installBtn.classList.remove('hidden');
+                installBtn.classList.add('flex');
+            }
+        });
+
+        document.getElementById('pwa-install-btn').addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            // Show the install prompt
+            deferredPrompt.prompt();
+            // Wait for the user to respond to the prompt
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+                showToast("Terima kasih telah menginstal OratoID!", "success");
+            }
+            deferredPrompt = null;
+            document.getElementById('pwa-install-btn').classList.add('hidden');
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredPrompt = null;
+            document.getElementById('pwa-install-btn').classList.add('hidden');
+            showToast("OratoID berhasil diinstal di perangkat Anda!", "success");
+        });
+
+        // ==========================================
+        // 12. INITIALIZATION ON LOAD
         // ==========================================
         window.onload = function () {
+            // Register Service Worker
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').then((reg) => {
+                    console.log('Service Worker terdaftar dengan scope:', reg.scope);
+                }).catch((err) => {
+                    console.error('Pendaftaran Service Worker gagal:', err);
+                });
+            }
+
             initSpeechRecognition();
             initWarmupTab();
             updateTimerUI();
@@ -1484,4 +1532,3 @@ Transkrip Pidato Pengguna:
     </script>
 </body>
 </html>
-```
